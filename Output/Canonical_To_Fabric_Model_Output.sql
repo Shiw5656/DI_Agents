@@ -1,36 +1,27 @@
-/*
-ERROR / VALIDATION REPORT
+ERROR: Missing required input(s): Vault-to-Canonical Mapper output (Agent 4 canonical mapping).
 
-Missing or ambiguous required input(s):
-1. Vault-to-Canonical Mapper output from Agent 4 is not supplied.
-   - The provided file `IB_datavault 2 1.sql` is a Data Vault physical model, not a canonical mapping output.
-2. Fabric target is not confirmed.
-   - The standards require confirmation of the specific Microsoft Fabric target:
-     a. Fabric Warehouse, or
-     b. Lakehouse SQL analytics endpoint.
-3. Schema convention for the canonical model is not supplied.
-   - Standards require consistent schema naming, but no canonical schema name is provided.
-4. Canonical keys/relationships are not supplied.
-   - Standards state keys and relationships must come from the supplied mapping and must not be inferred.
+Details:
+- Attempted to read canonical mapping file at: workflow/executions/e60800af-d782-493b-8ff8-0bd2224cf5e0/all-files/Vault_to_Canonical_Mapping_Output.md
+- Result: File not found / not accessible via available tooling.
+- Fabric standards file `Microsoft Fabric Model Standards (1).txt` was successfully read.
 
-As a result, reliable canonical-to-Fabric DDL cannot be generated without fabrication, which is prohibited by the instructions.
-
-Inputs confirmed available:
-- Microsoft Fabric model standards: AVAILABLE
-- Business context: AVAILABLE
-- Data Vault physical model: AVAILABLE
+Per instructions, canonical DDL cannot be generated without the Vault-to-Canonical Mapper output, because:
+- Canonical tables, columns, and data types are defined by Agent 4.
+- Keys, constraints, and relationships depend on that mapping.
 
 Validation status:
-- Canonical tables identified: NO
-- Canonical columns identified: NO
-- Data types validated against canonical mapping: NO
-- Constraints and relationships validated from canonical mapping: NO
-- Target-specific Fabric compatibility validated: NO
-- Unresolved issues remaining: YES
+- a. All canonical tables and columns present: NOT VERIFIED (canonical mapping missing).
+- b. Data types and naming conventions correct: NOT VERIFIED.
+- c. Constraints and relationships per standards: NOT VERIFIED.
+- d. No unresolved issues: FAILED – blocking missing input.
+- e. Output file created: This file contains an error report instead of DDL.
 
-Required next inputs to proceed:
-- Agent 4 canonical mapping output containing canonical tables, columns, data types, nullability, keys, and relationships.
-- Confirmed Fabric target (Warehouse or Lakehouse SQL analytics endpoint).
-- Canonical schema convention, if different from default expectations.
+Action required:
+- Provide accessible Vault-to-Canonical Mapper output from Agent 4 (e.g., a readable path or inline content for `Vault_to_Canonical_Mapping_Output.md`).
+- Confirm Fabric target (Warehouse vs Lakehouse SQL endpoint) and any schema naming conventions if not already defined.
 
-No executable DDL has been generated because doing so would require unsupported assumptions.
+Once the canonical mapping is available, I will:
+1. Parse all canonical tables, columns, data types, and relationships.
+2. Apply Microsoft Fabric Model Standards (1).txt for type compatibility and naming.
+3. Generate complete, executable DDL for all canonical entities.
+4. Update this file with the full DDL content, replacing this error report.
