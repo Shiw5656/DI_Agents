@@ -1,45 +1,45 @@
 #### Data Domain: Student Management
-**Description:** Covers the core student profile and lifecycle within the academic environment, including identity, academic standing, admissions-related dates, and participation in IB programmes.
+**Description:** Covers the core student master data and the student's academic identity and standing within the institution.
 | Entity Name | Entity Description |
 |---|---|
-| Student | Represents an individual learner, including personal identity and academic profile information used to track the student across school processes. |
-| Student Programme Participation | Represents a student’s participation in an IB programme at a school, including candidate type, programme status, start date, and expected graduation date. |
+| Student | Represents an individual learner, combining personal identification and academic attributes such as name, birth date, grade level, candidate code, enrollment status, and admission details. |
+| Student Programme Enrollment | Represents a student's participation in an academic programme at a school, including candidate type, programme start date, expected graduation date, and programme status. |
 
-#### Data Domain: Academic Organization
-**Description:** Covers the organizational structures used to deliver education, including schools, programmes, academic terms, and the academic offerings that define where and when learning takes place.
+#### Data Domain: Academic Programme and Curriculum
+**Description:** Covers the academic structures that define what is taught, including programmes, courses, and the way courses are organized into sections.
 | Entity Name | Entity Description |
 |---|---|
-| School | Represents an IB school or institution delivering academic programmes, including school identity, location, time zone, and authorized programmes. |
-| Programme | Represents an IB educational programme such as PYP, MYP, DP, or CP, including programme name and age range. |
-| Academic Term | Represents a defined instructional period within an academic year, including term dates and instructional days. |
-| Course | Represents an academic course offered as part of an IB programme, including subject area, level, language of instruction, and whether it is a core course. |
-| Course Section | Represents a scheduled instance of a course delivery, including section code, room, period, capacity, and status. |
-| Section Offering | Represents the business concept of a course section being offered at a specific school during a specific academic term. |
+| Programme | Represents an academic programme such as PYP, MYP, DP, or CP, including its name and age range. |
+| Course | Represents an academic course within a programme, including course name, subject area, subject group, level, language of instruction, recommended teaching hours, and whether it is a core requirement. |
+| Course Section | Represents a scheduled section of a course, including section code, room, schedule period, capacity, and section status. |
 
-#### Data Domain: Teaching Resources
-**Description:** Covers instructional staff and their teaching assignments within the academic delivery model.
+#### Data Domain: Academic Operations
+**Description:** Covers the operational setup and delivery context for academic activities, including schools, academic terms, section offerings, and teacher assignments.
 | Entity Name | Entity Description |
 |---|---|
-| Teacher | Represents a member of instructional staff, including identifying and professional details such as department, certification, and active status. |
-| Section Teacher Assignment | Represents the assignment of a teacher to a course section, including the teacher’s role such as primary teacher, co-teacher, or substitute. |
+| School | Represents an educational institution delivering programmes and courses, including school name, location, time zone, and authorized programmes. |
+| Academic Term | Represents a defined teaching period within an academic year, including term name, academic year, start date, end date, and instructional days. |
+| Section Offering | Represents the business context in which a course section is offered at a particular school during a specific academic term for a course. |
+| Teacher | Represents an instructor or staff member involved in academic delivery, including identity, department, certification status, and active status. |
+| Section Teacher Assignment | Represents the assignment of a teacher to a course section, including the teacher's role such as primary, co-teacher, or substitute. |
 
 #### Data Domain: Enrollment Management
-**Description:** Covers the student’s formal participation in scheduled classes and supports tracking of enrollment status over time.
+**Description:** Covers the student's participation in specific course sections and the lifecycle of those enrollments.
 | Entity Name | Entity Description |
 |---|---|
-| Enrollment | Represents a student’s enrollment in a course section, including enrollment status, selected course level, enrollment date, and drop date. |
+| Course Enrollment | Represents a student's enrollment in a course section, including enrollment status, selected course level, enrollment date, and drop date. |
 
-#### Data Domain: Attendance Monitoring
-**Description:** Covers student attendance events and derived attendance performance measures used to monitor participation, identify absence patterns, and support operational follow-up.
+#### Data Domain: Attendance Management
+**Description:** Covers the recording and interpretation of student attendance for scheduled course section participation.
 | Entity Name | Entity Description |
 |---|---|
-| Attendance Event | Represents a recorded attendance instance for a student in a course section on a specific date and period, including attendance status, lateness, and absence reason. |
-| Attendance Summary | Represents summarized attendance measures for an enrollment, including counts of present, late, excused absences, unexcused absences, and attendance percentage. |
-| Attendance Status | Represents the reference classification for attendance outcomes, such as present, late, excused absence, or unexcused absence. |
+| Attendance Event | Represents a student's attendance occurrence for a course section on a specific date and period, including attendance status, lateness, absence reason, and recording details. |
+| Attendance Status | Represents the reference classification of attendance outcomes, such as present, absent, late, or excused, and indicates whether the status counts as present or excused. |
+| Attendance Summary | Represents the summarized attendance performance for a student's course enrollment, including days present, days late, excused and unexcused absences, and attendance percentage. |
 
-#### Data Domain: Assessment and Academic Performance
-**Description:** Covers academic assessment definitions and student assessment outcomes used to evaluate progress, performance, and predicted or final achievement.
+#### Data Domain: Assessment and Achievement
+**Description:** Covers academic assessments and the results achieved by students within course sections.
 | Entity Name | Entity Description |
 |---|---|
-| Assessment | Represents an academic assessment component, including assessment type, internal or external nature, maximum score, and weighting. |
-| Assessment Result | Represents a student’s result for an assessment within a course section, including score, IB grade, predicted grade, result type, and assessment date. |
+| Assessment | Represents an assessment activity associated with academic evaluation, including assessment name, type, internal indicator, maximum score, and weight percentage. |
+| Assessment Result | Represents a student's outcome for an assessment within a course section, including raw score, IB grade, predicted grade, result type, assessment date, and assessor. |
