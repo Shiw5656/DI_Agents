@@ -1,221 +1,227 @@
--- Target: Microsoft Fabric Warehouse (Synapse Data Warehouse in Fabric)
--- Assumption: Standard ANSI SQL DDL compatible with Fabric Warehouse.
--- Schema assumption: dbo (no schema conventions supplied).
--- Unresolved items and modeling notes are captured in comments.
+-- Microsoft Fabric Canonical Model DDL
+-- Target platform: Microsoft Fabric (target store not specified; syntax aligned to Fabric Warehouse / Lakehouse SQL endpoint superset)
+-- Schema assumption: [dbo] (no schema standard supplied). Adjust schema name if organization standards require.
+-- NOTE: No nullability, primary key, or foreign key rules were explicitly supplied in Agent 4 mapping or standards.
+--       Following Standard #5 and #6, columns are defined without invented PK/FK or NOT NULL constraints.
+--       Unresolved items and relationship notes are captured in comments.
 
-/*
-UNRESOLVED / AMBIGUOUS ITEMS
-1) Fabric target is not explicitly stated (Warehouse vs. Lakehouse SQL endpoint).
-   - Assumption: Fabric Warehouse for this DDL.
-2) Schema naming convention is not supplied.
-   - Assumption: use [dbo] as default schema.
-3) Keys and relationships:
-   - Canonical mapping does not declare primary keys, foreign keys, or unique constraints explicitly.
-   - We do NOT invent PK/FK constraints; all tables are created without PK/FK unless clearly implied by wording
-     like "primary key" (which is not present in the mapping excerpt).
-4) Some remarks call out missing governed references (e.g., coded attributes without reference tables).
-   - No reference entities (other than ATTENDANCE_STATUS) are formally defined in canonical mapping,
-     so no additional FK constraints are generated.
-5) ATTENDANCE_SUMMARY mappings to STUDENT_ID and COURSE_SECTION_CODE are marked as "Unresolved" in the
-   canonical mapping. We still include these canonical columns in the model but do not define FK constraints.
+/****************************************************************************************
+ Data Domain: Student Management
+****************************************************************************************/]
 
-TYPE MAPPING ASSUMPTIONS (Canonical -> Fabric Warehouse)
-- STRING   -> NVARCHAR(variable_length) using the DV column length when available; when the canonical type is
-              STRING and DV type is provided with length, we adopt that length.
-- INTEGER  -> INT (or SMALLINT/TINYINT where DV indicates smaller type). To preserve DV precision:
-              - If DV type = tinyint, use TINYINT.
-              - If DV type = smallint, use SMALLINT.
-              - If DV type = int, use INT.
-- DECIMAL  -> DECIMAL(precision, scale) as per DV mapping.
-- DATE     -> DATE.
-- TIMESTAMP -> DATETIME2(7) as per DV mapping.
-- BOOLEAN  -> BIT.
-
-NULLABILITY
-- Canonical mapping does not specify NULL vs NOT NULL.
-- Per standards, we do not invent business rules; all columns are created as NULLABLE (no NOT NULL clause).
-
-CONSTRAINTS
-- No PRIMARY KEY, FOREIGN KEY, or UNIQUE constraints are generated due to lack of explicit key specification
-  in the canonical mapping. Logical keys can be added later once formally defined.
-*/
-
-------------------------------------------------------------
--- Data Domain: Student Management
-------------------------------------------------------------
-
-CREATE TABLE [dbo].[STUDENT] (
-    [STUDENT_ID]              NVARCHAR(50),
-    [FIRST_NAME]              NVARCHAR(100),
-    [MIDDLE_NAME]             NVARCHAR(100),
-    [LAST_NAME]               NVARCHAR(100),
-    [PREFERRED_NAME]          NVARCHAR(100),
-    [BIRTH_DATE]              DATE,
-    [GENDER]                  NVARCHAR(1),
-    [NATIONALITY]             NVARCHAR(2),
-    [NATIVE_LANGUAGE]         NVARCHAR(50),
-    [EMAIL]                   NVARCHAR(255),
-    [GRADE_LEVEL]             NVARCHAR(10),
-    [IB_CANDIDATE_CODE]       NVARCHAR(20),
-    [ENROLLMENT_STATUS]       NVARCHAR(20),
-    [ADMISSION_DATE]          DATE,
-    [HOUSE_OR_HOMEROOM]       NVARCHAR(30)
+-- Canonical Table: STUDENT
+CREATE TABLE [dbo].[STUDENT]
+(
+    STUDENT_ID              VARCHAR(50),      -- canonical STRING; aligned to Data Vault StudentBk (varchar(50))
+    FIRST_NAME              VARCHAR(100),     -- canonical STRING
+    MIDDLE_NAME             VARCHAR(100),     -- canonical STRING
+    LAST_NAME               VARCHAR(100),     -- canonical STRING
+    PREFERRED_NAME          VARCHAR(100),     -- canonical STRING
+    BIRTH_DATE              DATE,             -- canonical DATE
+    GENDER                  VARCHAR(1),       -- canonical STRING, DV uses char(1); coded domain, reference not enforced
+    NATIONALITY             VARCHAR(2),       -- canonical STRING, DV uses varchar(2); ISO-like country / nationality code
+    NATIVE_LANGUAGE         VARCHAR(50),      -- canonical STRING
+    EMAIL                   VARCHAR(255),     -- canonical STRING; profiling for format was NOT_RUN
+    GRADE_LEVEL             VARCHAR(10),      -- canonical STRING
+    IB_CANDIDATE_CODE       VARCHAR(20),      -- canonical STRING
+    ENROLLMENT_STATUS       VARCHAR(20),      -- canonical STRING; coded domain not structurally enforced
+    ADMISSION_DATE          DATE,             -- canonical DATE
+    HOUSE_OR_HOMEROOM       VARCHAR(30)       -- canonical STRING
 );
 
-CREATE TABLE [dbo].[STUDENT_PROGRAMME_ENROLLMENT] (
-    [STUDENT_ID]                  NVARCHAR(50),
-    [PROGRAMME_CODE]              NVARCHAR(10),
-    [SCHOOL_CODE]                 NVARCHAR(20),
-    [CANDIDATE_TYPE]              NVARCHAR(30),
-    [START_DATE]                  DATE,
-    [EXPECTED_GRADUATION_DATE]    DATE,
-    [PROGRAMME_STATUS]            NVARCHAR(20)
+-- Canonical Table: STUDENT_PROGRAMME_ENROLLMENT
+CREATE TABLE [dbo].[STUDENT_PROGRAMME_ENROLLMENT]
+(
+    STUDENT_ID                  VARCHAR(50),      -- canonical STRING; derived via LnkStudentProgramme -> HubStudent.StudentBk
+    PROGRAMME_CODE              VARCHAR(10),      -- canonical STRING; derived via LnkStudentProgramme -> HubProgramme.ProgrammeBk
+    SCHOOL_CODE                 VARCHAR(20),      -- canonical STRING; derived via LnkStudentProgramme -> HubSchool.SchoolBk
+    CANDIDATE_TYPE              VARCHAR(30),      -- canonical STRING
+    PROGRAMME_START_DATE        DATE,             -- canonical DATE (Agent 4: START_DATE)
+    EXPECTED_GRADUATION_DATE    DATE,             -- canonical DATE
+    PROGRAMME_STATUS            VARCHAR(20)       -- canonical STRING
 );
 
-------------------------------------------------------------
--- Data Domain: Academic Programme and Curriculum
-------------------------------------------------------------
+/****************************************************************************************
+ Data Domain: Academic Programme and Curriculum
+****************************************************************************************/]
 
-CREATE TABLE [dbo].[PROGRAMME] (
-    [PROGRAMME_CODE]  NVARCHAR(10),
-    [PROGRAMME_NAME]  NVARCHAR(100),
-    [AGE_RANGE]       NVARCHAR(20)
+-- Canonical Table: PROGRAMME
+CREATE TABLE [dbo].[PROGRAMME]
+(
+    PROGRAMME_CODE  VARCHAR(10),   -- canonical STRING; hub business key
+    PROGRAMME_NAME  VARCHAR(100),  -- canonical STRING
+    AGE_RANGE       VARCHAR(20)    -- canonical STRING
 );
 
-CREATE TABLE [dbo].[COURSE] (
-    [COURSE_CODE]             NVARCHAR(50),
-    [COURSE_NAME]             NVARCHAR(200),
-    [PROGRAMME_CODE]          NVARCHAR(10),
-    [SUBJECT_GROUP]           TINYINT,
-    [SUBJECT_AREA]            NVARCHAR(100),
-    [COURSE_LEVEL]            NVARCHAR(10),
-    [LANGUAGE_OF_INSTRUCTION] NVARCHAR(50),
-    [TEACHING_HOURS]          SMALLINT,
-    [IS_CORE]                 BIT
+-- Canonical Table: COURSE
+CREATE TABLE [dbo].[COURSE]
+(
+    COURSE_CODE                  VARCHAR(50),   -- canonical STRING; hub business key
+    COURSE_NAME                  VARCHAR(200),  -- canonical STRING
+    PROGRAMME_CODE               VARCHAR(10),   -- canonical STRING; stored as free-text in DV; structural ambiguity noted (DV-005)
+    SUBJECT_GROUP                TINYINT,       -- canonical INTEGER; DV tinyint
+    SUBJECT_AREA                 VARCHAR(100),  -- canonical STRING
+    COURSE_LEVEL                 VARCHAR(10),   -- canonical STRING; coded domain not structurally enforced
+    LANGUAGE_OF_INSTRUCTION      VARCHAR(50),   -- canonical STRING
+    RECOMMENDED_TEACHING_HOURS   SMALLINT,      -- canonical INTEGER; DV smallint
+    IS_CORE_REQUIREMENT          BIT            -- canonical BOOLEAN; DV bit
 );
 
-CREATE TABLE [dbo].[COURSE_SECTION] (
-    [COURSE_SECTION_CODE] NVARCHAR(120),
-    [SECTION_CODE]        NVARCHAR(20),
-    [ROOM]                NVARCHAR(30),
-    [SCHEDULE_PERIOD]     NVARCHAR(30),
-    [CAPACITY]            SMALLINT,
-    [SECTION_STATUS]      NVARCHAR(20)
+-- Canonical Table: COURSE_SECTION
+CREATE TABLE [dbo].[COURSE_SECTION]
+(
+    COURSE_SECTION_ID   VARCHAR(120),  -- canonical STRING (Agent 4: COURSE_SECTION_CODE / COURSE_SECTION_ID); opaque BK composed of SchoolCode||TermCode||CourseCode||SectionCode
+    SECTION_CODE        VARCHAR(20),   -- canonical STRING
+    ROOM                VARCHAR(30),   -- canonical STRING
+    SCHEDULE_PERIOD     VARCHAR(30),   -- canonical STRING
+    CAPACITY            SMALLINT,      -- canonical INTEGER; DV smallint
+    SECTION_STATUS      VARCHAR(20)    -- canonical STRING
 );
 
-------------------------------------------------------------
--- Data Domain: Academic Operations
-------------------------------------------------------------
+/****************************************************************************************
+ Data Domain: Academic Operations
+****************************************************************************************/]
 
-CREATE TABLE [dbo].[SCHOOL] (
-    [SCHOOL_CODE]           NVARCHAR(20),
-    [SCHOOL_NAME]           NVARCHAR(200),
-    [COUNTRY_CODE]          NVARCHAR(2),
-    [CITY]                  NVARCHAR(100),
-    [TIME_ZONE]             NVARCHAR(50),
-    [AUTHORIZED_PROGRAMMES] NVARCHAR(50)  -- Note: comma-delimited multi-value attribute per DV-006
+-- Canonical Table: SCHOOL
+CREATE TABLE [dbo].[SCHOOL]
+(
+    SCHOOL_CODE           VARCHAR(20),   -- canonical STRING; hub business key
+    SCHOOL_NAME           VARCHAR(200),  -- canonical STRING
+    COUNTRY_CODE          VARCHAR(2),    -- canonical STRING
+    CITY                  VARCHAR(100),  -- canonical STRING
+    TIME_ZONE             VARCHAR(50),   -- canonical STRING
+    AUTHORIZED_PROGRAMMES VARCHAR(50)    -- canonical STRING; comma-delimited multi-value attribute in DV (DV-006)
 );
 
-CREATE TABLE [dbo].[ACADEMIC_TERM] (
-    [ACADEMIC_TERM_CODE]  NVARCHAR(30),
-    [TERM_NAME]           NVARCHAR(50),
-    [ACADEMIC_YEAR]       NVARCHAR(9),
-    [START_DATE]          DATE,
-    [END_DATE]            DATE,
-    [INSTRUCTIONAL_DAYS]  SMALLINT
+-- Canonical Table: ACADEMIC_TERM
+CREATE TABLE [dbo].[ACADEMIC_TERM]
+(
+    ACADEMIC_TERM_CODE  VARCHAR(30),  -- canonical STRING; hub business key
+    TERM_NAME           VARCHAR(50),  -- canonical STRING
+    ACADEMIC_YEAR       VARCHAR(9),   -- canonical STRING
+    START_DATE          DATE,         -- canonical DATE
+    END_DATE            DATE,         -- canonical DATE
+    INSTRUCTIONAL_DAYS  SMALLINT      -- canonical INTEGER; DV smallint
 );
 
-CREATE TABLE [dbo].[SECTION_OFFERING] (
-    [COURSE_SECTION_CODE]  NVARCHAR(120),
-    [COURSE_CODE]          NVARCHAR(50),
-    [ACADEMIC_TERM_CODE]   NVARCHAR(30),
-    [SCHOOL_CODE]          NVARCHAR(20)
+-- Canonical Table: SECTION_OFFERING
+CREATE TABLE [dbo].[SECTION_OFFERING]
+(
+    COURSE_SECTION_ID    VARCHAR(120),  -- canonical STRING; derived via LnkSectionOffering.CourseSectionHk -> HubCourseSection.CourseSectionBk
+    COURSE_CODE          VARCHAR(50),   -- canonical STRING; derived via LnkSectionOffering.CourseHk -> HubCourse.CourseBk
+    ACADEMIC_TERM_CODE   VARCHAR(30),   -- canonical STRING; derived via LnkSectionOffering.AcademicTermHk -> HubAcademicTerm.AcademicTermBk
+    SCHOOL_CODE          VARCHAR(20)    -- canonical STRING; derived via LnkSectionOffering.SchoolHk -> HubSchool.SchoolBk
 );
 
-CREATE TABLE [dbo].[TEACHER] (
-    [TEACHER_ID]            NVARCHAR(50),
-    [FIRST_NAME]            NVARCHAR(100),
-    [LAST_NAME]             NVARCHAR(100),
-    [EMAIL]                 NVARCHAR(255),
-    [DEPARTMENT]            NVARCHAR(100),
-    [IB_WORKSHOP_CERTIFIED] BIT,
-    [IS_ACTIVE]             BIT
+-- Canonical Table: TEACHER
+CREATE TABLE [dbo].[TEACHER]
+(
+    TEACHER_ID           VARCHAR(50),   -- canonical STRING; hub business key
+    FIRST_NAME           VARCHAR(100),  -- canonical STRING
+    LAST_NAME            VARCHAR(100),  -- canonical STRING
+    EMAIL                VARCHAR(255),  -- canonical STRING; profiling for format was NOT_RUN
+    DEPARTMENT           VARCHAR(100),  -- canonical STRING
+    IB_WORKSHOP_CERTIFIED BIT,          -- canonical BOOLEAN; DV bit
+    IS_ACTIVE            BIT           -- canonical BOOLEAN; DV bit
 );
 
-CREATE TABLE [dbo].[SECTION_TEACHER_ASSIGNMENT] (
-    [COURSE_SECTION_CODE] NVARCHAR(120),
-    [TEACHER_ID]          NVARCHAR(50),
-    [TEACHER_ROLE]        NVARCHAR(20)
+-- Canonical Table: SECTION_TEACHER_ASSIGNMENT
+CREATE TABLE [dbo].[SECTION_TEACHER_ASSIGNMENT]
+(
+    COURSE_SECTION_ID  VARCHAR(120),  -- canonical STRING; derived via LnkSectionTeacher.CourseSectionHk -> HubCourseSection.CourseSectionBk
+    TEACHER_ID         VARCHAR(50),   -- canonical STRING; derived via LnkSectionTeacher.TeacherHk -> HubTeacher.TeacherBk
+    TEACHER_ROLE       VARCHAR(20)    -- canonical STRING; link attribute
 );
 
-------------------------------------------------------------
--- Data Domain: Enrollment Management
-------------------------------------------------------------
+/****************************************************************************************
+ Data Domain: Enrollment Management
+****************************************************************************************/]
 
-CREATE TABLE [dbo].[COURSE_ENROLLMENT] (
-    [STUDENT_ID]        NVARCHAR(50),
-    [COURSE_SECTION_CODE] NVARCHAR(120),
-    [ENROLLMENT_STATUS] NVARCHAR(20),
-    [COURSE_LEVEL]      NVARCHAR(10),
-    [ENROLL_DATE]       DATE,
-    [DROP_DATE]         DATE
+-- Canonical Table: COURSE_ENROLLMENT
+CREATE TABLE [dbo].[COURSE_ENROLLMENT]
+(
+    STUDENT_ID              VARCHAR(50),   -- canonical STRING; derived via LnkEnrollment.StudentHk -> HubStudent.StudentBk
+    COURSE_SECTION_ID       VARCHAR(120),  -- canonical STRING; derived via LnkEnrollment.CourseSectionHk -> HubCourseSection.CourseSectionBk
+    ENROLLMENT_STATUS       VARCHAR(20),   -- canonical STRING
+    SELECTED_COURSE_LEVEL   VARCHAR(10),   -- canonical STRING; coded domain not structurally enforced
+    ENROLLMENT_DATE         DATE,          -- canonical DATE
+    DROP_DATE               DATE           -- canonical DATE
 );
 
-------------------------------------------------------------
--- Data Domain: Attendance Management
-------------------------------------------------------------
+/****************************************************************************************
+ Data Domain: Attendance Management
+****************************************************************************************/]
 
-CREATE TABLE [dbo].[ATTENDANCE_EVENT] (
-    [STUDENT_ID]             NVARCHAR(50),
-    [COURSE_SECTION_CODE]    NVARCHAR(120),
-    [ATTENDANCE_DATE]        DATE,
-    [PERIOD_NUMBER]          TINYINT,
-    [ATTENDANCE_STATUS_CODE] NVARCHAR(10),
-    [MINUTES_LATE]           SMALLINT,
-    [ABSENCE_REASON]         NVARCHAR(200),
-    [RECORDED_BY]            NVARCHAR(100),
-    [RECORDED_DTS]           DATETIME2(7)
+-- Canonical Table: ATTENDANCE_EVENT
+CREATE TABLE [dbo].[ATTENDANCE_EVENT]
+(
+    STUDENT_ID             VARCHAR(50),   -- canonical STRING; derived via LnkAttendance.StudentHk -> HubStudent.StudentBk
+    COURSE_SECTION_ID      VARCHAR(120),  -- canonical STRING; derived via LnkAttendance.CourseSectionHk -> HubCourseSection.CourseSectionBk
+    ATTENDANCE_DATE        DATE,          -- canonical DATE
+    PERIOD_NUMBER          TINYINT,       -- canonical INTEGER; DV tinyint
+    ATTENDANCE_STATUS_CODE VARCHAR(10),   -- canonical STRING; coded value, DV lacks enforced FK to RefAttendanceStatus (DV-002)
+    MINUTES_LATE           SMALLINT,      -- canonical INTEGER; DV smallint
+    ABSENCE_REASON         VARCHAR(200),  -- canonical STRING
+    RECORDED_BY            VARCHAR(100),  -- canonical STRING
+    RECORDED_TIMESTAMP     DATETIME2(7)   -- canonical TIMESTAMP; DV datetime2(7)
 );
 
-CREATE TABLE [dbo].[ATTENDANCE_STATUS] (
-    [ATTENDANCE_STATUS_CODE] NVARCHAR(10),
-    [STATUS_NAME]            NVARCHAR(50),
-    [IS_PRESENT]             BIT,
-    [IS_EXCUSED]            BIT
+-- Canonical Table: ATTENDANCE_STATUS
+CREATE TABLE [dbo].[ATTENDANCE_STATUS]
+(
+    ATTENDANCE_STATUS_CODE  VARCHAR(10),   -- canonical STRING; reference PK
+    STATUS_NAME              VARCHAR(50),   -- canonical STRING
+    IS_PRESENT               BIT,          -- canonical BOOLEAN; DV bit
+    IS_EXCUSED               BIT           -- canonical BOOLEAN; DV bit
 );
 
-CREATE TABLE [dbo].[ATTENDANCE_SUMMARY] (
-    [STUDENT_ID]             NVARCHAR(50),
-    [COURSE_SECTION_CODE]    NVARCHAR(120),
-    [DAYS_PRESENT]           INT,
-    [DAYS_LATE]              INT,
-    [DAYS_ABSENT_EXCUSED]    INT,
-    [DAYS_ABSENT_UNEXCUSED]  INT,
-    [ATTENDANCE_PERCENT]     DECIMAL(5,2)
-    -- Note: STUDENT_ID and COURSE_SECTION_CODE mappings are marked as Unresolved in canonical source.
+-- Canonical Table: ATTENDANCE_SUMMARY
+CREATE TABLE [dbo].[ATTENDANCE_SUMMARY]
+(
+    STUDENT_ID               VARCHAR(50),   -- canonical STRING; unresolved: not directly present on BvSatAttendanceSummary; inferred via EnrollmentHk -> LnkEnrollment -> HubStudent
+    COURSE_SECTION_ID        VARCHAR(120),  -- canonical STRING; unresolved: not directly present on BvSatAttendanceSummary; inferred via EnrollmentHk -> LnkEnrollment -> HubCourseSection
+    DAYS_PRESENT             INT,           -- canonical INTEGER; DV int
+    DAYS_LATE                INT,           -- canonical INTEGER; DV int
+    DAYS_ABSENT_EXCUSED      INT,           -- canonical INTEGER; DV int
+    DAYS_ABSENT_UNEXCUSED    INT,           -- canonical INTEGER; DV int
+    ATTENDANCE_PERCENTAGE    DECIMAL(5,2)   -- canonical DECIMAL; DV decimal(5,2)
 );
 
-------------------------------------------------------------
--- Data Domain: Assessment and Achievement
-------------------------------------------------------------
+/****************************************************************************************
+ Data Domain: Assessment and Achievement
+****************************************************************************************/]
 
-CREATE TABLE [dbo].[ASSESSMENT] (
-    [ASSESSMENT_CODE]  NVARCHAR(60),
-    [ASSESSMENT_NAME]  NVARCHAR(200),
-    [ASSESSMENT_TYPE]  NVARCHAR(20),
-    [IS_INTERNAL]      BIT,
-    [MAX_SCORE]        DECIMAL(8,2),
-    [WEIGHT_PERCENT]   DECIMAL(5,2)
+-- Canonical Table: ASSESSMENT
+CREATE TABLE [dbo].[ASSESSMENT]
+(
+    ASSESSMENT_CODE  VARCHAR(60),   -- canonical STRING; hub business key
+    ASSESSMENT_NAME  VARCHAR(200),  -- canonical STRING
+    ASSESSMENT_TYPE  VARCHAR(20),   -- canonical STRING; coded domain not structurally enforced
+    IS_INTERNAL      BIT,           -- canonical BOOLEAN; DV bit
+    MAX_SCORE        DECIMAL(8,2),  -- canonical DECIMAL; DV decimal(8,2)
+    WEIGHT_PERCENT   DECIMAL(5,2)   -- canonical DECIMAL; DV decimal(5,2)
 );
 
-CREATE TABLE [dbo].[ASSESSMENT_RESULT] (
-    [STUDENT_ID]          NVARCHAR(50),
-    [ASSESSMENT_CODE]     NVARCHAR(60),
-    [COURSE_SECTION_CODE] NVARCHAR(120),
-    [RAW_SCORE]           DECIMAL(8,2),
-    [IB_GRADE]            TINYINT,
-    [PREDICTED_GRADE]     TINYINT,
-    [RESULT_TYPE]         NVARCHAR(20),
-    [ASSESSED_DATE]       DATE,
-    [ASSESSED_BY]         NVARCHAR(100)
+-- Canonical Table: ASSESSMENT_RESULT
+CREATE TABLE [dbo].[ASSESSMENT_RESULT]
+(
+    STUDENT_ID          VARCHAR(50),   -- canonical STRING; derived via LnkAssessmentResult.StudentHk -> HubStudent.StudentBk
+    ASSESSMENT_CODE     VARCHAR(60),   -- canonical STRING; derived via LnkAssessmentResult.AssessmentHk -> HubAssessment.AssessmentBk
+    COURSE_SECTION_ID   VARCHAR(120),  -- canonical STRING; derived via LnkAssessmentResult.CourseSectionHk -> HubCourseSection.CourseSectionBk
+    RAW_SCORE           DECIMAL(8,2),  -- canonical DECIMAL; DV decimal(8,2)
+    IB_GRADE            TINYINT,       -- canonical INTEGER; DV tinyint
+    PREDICTED_GRADE     TINYINT,       -- canonical INTEGER; DV tinyint
+    RESULT_TYPE         VARCHAR(20),   -- canonical STRING; coded domain not structurally enforced
+    ASSESSMENT_DATE     DATE,          -- canonical DATE (Agent 4: ASSESSED_DATE)
+    ASSESSED_BY         VARCHAR(100)   -- canonical STRING
 );
+
+
+-- Unresolved / Ambiguous Items (documented per Fabric standards #6, #7, #9, #10)
+-- 1) Target Fabric store (Warehouse vs Lakehouse SQL endpoint) not specified; DDL uses common T-SQL subset.
+-- 2) Schema naming conventions not supplied; [dbo] used as placeholder.
+-- 3) Primary keys and foreign keys: canonical mapping identifies business keys, but standards forbid inventing PK/FK without explicit rule.
+--    No explicit PK/FK DDL is therefore defined. Relationships must be enforced at semantic / modelling level.
+-- 4) Nullability: mapping does not state which attributes are mandatory. All columns defined without NOT NULL to avoid assumptions.
+-- 5) ATTENDANCE_SUMMARY.STUDENT_ID and ATTENDANCE_SUMMARY.COURSE_SECTION_ID rely on multi-hop derivations via EnrollmentHk.
+--    Source mapping documents unresolved governance around these derivations; the same uncertainty applies in this canonical DDL.
